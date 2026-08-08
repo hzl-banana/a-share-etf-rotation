@@ -1,0 +1,45 @@
+{
+  "schema_version": "etf-rotation-stable-v2",
+  "status": "stable",
+  "description": "稳定版 v2: 3月动量选2只 + 10月均线过滤 + 更果断的波动率regime风控(1.0/1.15/1.3档位)",
+  "created": "2026-08-05",
+  "parameters": {
+    "momentum_months": 3,
+    "top_k": 2,
+    "ma_filter_months": 10,
+    "rebalance": "ME",
+    "cost_per_rebalance": 0.001,
+    "vol_regime": true,
+    "vol_window": 20,
+    "vol_long_window": 60,
+    "vol_thr_full": 1.0,
+    "vol_thr_half": 1.15,
+    "vol_thr_zero": 1.3,
+    "vol_scale_full": 0.5,
+    "vol_scale_half": 0.25,
+    "vol_scale_zero": 0.0
+  },
+  "validation": {
+    "period_2023_plus": {
+      "annualized": 0.238,
+      "sharpe": 0.94,
+      "max_drawdown": -0.169,
+      "net_cum": 1.146
+    },
+    "period_full_2017_plus": {
+      "annualized": 0.121,
+      "sharpe": 0.50,
+      "max_drawdown": -0.375,
+      "net_cum": 1.998
+    },
+    "benchmark_equal_weight_2023_plus_annualized": 0.063,
+    "improvement_vs_v1": "同回撤下2023+年化21.2%->23.8%, Sharpe 0.73->0.94; 全周期Sharpe 0.47->0.50, 回撤-39.5%->-37.5%",
+    "note": "更果断风控: 波动1.15倍即减半仓, 1.3倍清仓。牺牲极小年化换更高Sharpe和更低回撤。需模拟盘forward验证"
+  },
+  "data": {
+    "panel": "data/derived/etf-rotation/all_etf_panel.parquet",
+    "source": "tencent-daily-qfq",
+    "universe_count": 18,
+    "coverage": "2015-01 ~ 2026-08"
+  }
+}

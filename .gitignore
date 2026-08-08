@@ -1,0 +1,16 @@
+.DS_Store
+.pytest_cache/
+__pycache__/
+*.egg-info/
+artifacts/*
+data/raw/
+data/derived/*
+!data/derived/etf-rotation/
+data/derived/etf-rotation/*
+!data/derived/etf-rotation/all_etf_panel.parquet
+!data/derived/etf-rotation/overseas/
+data/derived/etf-rotation/overseas/*
+!data/derived/etf-rotation/overseas/cross_asset_panel.parquet
+!data/derived/etf-rotation/sim-ledger-combined.jsonl
+!artifacts/etf-rotation-combined-dashboard.html
+data/news/standardized/
