@@ -20,5 +20,12 @@ else
   python3 -m regime_expert.overseas_rotation.update_all
 fi
 
+cp artifacts/etf-rotation-combined-dashboard.html index.html
+git add index.html artifacts/etf-rotation-combined-dashboard.html data/derived/etf-rotation/all_etf_panel.parquet data/derived/etf-rotation/overseas/cross_asset_panel.parquet data/derived/etf-rotation/sim-ledger-combined.jsonl
+if ! git diff --cached --quiet; then
+  git commit -m "data: update ETF rotation dashboard"
+  git push public HEAD:main
+fi
+
 echo ""
-echo "完成! 打开 artifacts/etf-rotation-combined-dashboard.html 查看最新状态"
+echo "完成! 打开 https://hzl-banana.github.io/a-share-etf-rotation/ 查看最新状态"

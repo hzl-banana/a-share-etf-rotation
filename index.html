@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>双策略组合 · 70%海外 + 30%A股</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js"
+  integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi"
+  crossorigin="anonymous"></script>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+  background: #f7f8fa; color: #1a1d21; padding: 24px;
+}
+.header { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+h1 { font-size: 22px; font-weight: 700; }
+.sub { color: #6b7280; font-size: 13px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 20px; }
+.card { background: #fff; border-radius: 12px; padding: 16px 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+.card .label { font-size: 12px; color: #6b7280; margin-bottom: 6px; }
+.card .value { font-size: 24px; font-weight: 700; }
+.card .value.up { color: #d33; }
+.card .value.down { color: #1a8f4c; }
+.card .hint { font-size: 12px; color: #9ca3af; margin-top: 4px; }
+.grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+.panel { background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+.panel h2 { font-size: 15px; margin-bottom: 14px; font-weight: 600; }
+.chart-box { position: relative; height: 280px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: right; padding: 8px 6px; border-bottom: 1px solid #f0f0f0; }
+th:first-child, td:first-child { text-align: left; }
+th { color: #6b7280; font-weight: 500; font-size: 12px; }
+.pos-tag { display: inline-block; background: #eef2ff; color: #4f46e5; border-radius: 6px; padding: 2px 8px; font-size: 12px; margin: 2px; }
+.leg { margin-top: 12px; padding: 10px; background: #f9fafb; border-radius: 8px; font-size: 12px; }
+.leg b { color: #374151; }
+.footer { margin-top: 16px; color: #9ca3af; font-size: 12px; text-align: center; }
+@media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<script>
+window.SIM_DATA = {"signal_date": "2026-07-31", "as_of": "2026-08-07", "strategy": "70%海外动量 + 30%A股动量", "equity": 100816.86, "initial_cash": 100000.0, "total_return": 0.0082, "cash": 22500.0, "positions": {"518880": {"name": "黄金ETF", "units": 2699.0, "value": 24001.88, "weight": 0.2381}, "513100": {"name": "纳指ETF", "units": 10287.0, "value": 23311.38, "weight": 0.2312}, "513300": {"name": "日经ETF", "units": 8487.0, "value": 23126.47, "weight": 0.2294}, "512480": {"name": "半导体ETF", "units": 3868.0, "value": 4189.08, "weight": 0.0416}, "512800": {"name": "银行ETF", "units": 4622.0, "value": 3688.04, "weight": 0.0366}}, "curve": [{"date": "2026-08-05", "equity": 99961.25}, {"date": "2026-08-06", "equity": 100111.48}, {"date": "2026-08-07", "equity": 100816.86}], "legs": {"overseas": {"weight": 0.7, "holdings": ["黄金ETF", "纳指ETF", "日经ETF"]}, "ashare": {"weight": 0.3, "holdings": ["半导体ETF", "银行ETF"]}}};
+</script>
+
+<div class="header">
+  <div>
+    <h1>双策略组合模拟盘</h1>
+    <div class="sub" id="stratLabel"></div>
+  </div>
+  <div class="sub">数据更新: 2026-08-07</div>
+</div>
+
+<div class="cards">
+  <div class="card">
+    <div class="label">当前权益</div>
+    <div class="value" id="equity">¥--</div>
+    <div class="hint">初始 10 万元</div>
+  </div>
+  <div class="card">
+    <div class="label">累计收益</div>
+    <div class="value" id="ret"></div>
+    <div class="hint" id="retHint"></div>
+  </div>
+  <div class="card">
+    <div class="label">持有现金</div>
+    <div class="value" id="cash">¥--</div>
+    <div class="hint">A股风控触发, 部分现金</div>
+  </div>
+  <div class="card">
+    <div class="label">持仓数量</div>
+    <div class="value" id="npos">--</div>
+    <div class="hint">跨资产分散</div>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="panel">
+    <h2>账户权益曲线</h2>
+    <div class="chart-box"><canvas id="equityChart"></canvas></div>
+  </div>
+  <div class="panel">
+    <h2>当前持仓</h2>
+    <table id="posTable">
+      <thead><tr><th>ETF</th><th>市值</th><th>权重</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="leg"><b>海外腿 (70%)</b>: <span id="ovLeg"></span></div>
+    <div class="leg"><b>A股腿 (30%)</b>: <span id="aLeg"></span></div>
+  </div>
+</div>
+
+<div class="footer">策略腿1: 海外12M动量(黄金/纳指/日经) | 腿2: A股3M动量+波动率风控 | 仅供研究</div>
+
+<script>
+const D = window.SIM_DATA;
+const fmtMoney = v => '¥' + Number(v).toLocaleString('zh-CN', {maximumFractionDigits: 0});
+const fmtPct = v => (v >= 0 ? '+' : '') + (v*100).toFixed(2) + '%';
+
+document.getElementById('stratLabel').textContent = D.strategy;
+document.getElementById('equity').textContent = fmtMoney(D.equity);
+const retEl = document.getElementById('ret');
+retEl.textContent = fmtPct(D.total_return);
+retEl.className = 'value ' + (D.total_return >= 0 ? 'up' : 'down');
+document.getElementById('retHint').textContent = '自 ' + D.signal_date + ' 建仓';
+document.getElementById('cash').textContent = fmtMoney(D.cash);
+document.getElementById('npos').textContent = Object.keys(D.positions).length;
+
+const tbody = document.querySelector('#posTable tbody');
+for (const [code, p] of Object.entries(D.positions)) {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td><span class="pos-tag">${p.name}</span><br><span style="color:#9ca3af;font-size:11px">${code}</span></td>
+                  <td>${fmtMoney(p.value)}</td>
+                  <td>${(p.weight*100).toFixed(1)}%</td>`;
+  tbody.appendChild(tr);
+}
+document.getElementById('ovLeg').textContent = D.legs.overseas.holdings.join('、');
+document.getElementById('aLeg').textContent = D.legs.ashare.holdings.join('、');
+
+const labels = D.curve.map(c => c.date);
+const vals = D.curve.map(c => c.equity);
+const ctx = document.getElementById('equityChart').getContext('2d');
+new Chart(ctx, {
+  type: 'line',
+  data: { labels, datasets: [{ label: '账户权益', data: vals, borderColor: '#0f766e', backgroundColor: 'rgba(15,118,110,0.08)', fill: true, tension: 0.2, pointRadius: 3, pointBackgroundColor: '#0f766e' }] },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => '权益: ' + fmtMoney(c.parsed.y) } } },
+    scales: { y: { ticks: { callback: v => fmtMoney(v) } } }
+  }
+});
+</script>
+</body>
+</html>
