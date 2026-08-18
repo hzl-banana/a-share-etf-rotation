@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 import time
@@ -109,6 +110,12 @@ def render_dashboard() -> None:
     end = html.index("};", start) + 2
     new_data = "window.SIM_DATA = " + json.dumps(data, ensure_ascii=False) + ";"
     html = html[:start] + new_data + html[end:]
+    html = re.sub(
+        r'(<div class="sub">数据更新: )[^<]*(</div>)',
+        rf"\g<1>{data['as_of']}\g<2>",
+        html,
+        count=1,
+    )
     Path(DASH_HTML).write_text(html)
     print(f"  dashboard updated: {DASH_HTML} (equity {eq:,.2f}, {len(curve)} pts)")
 
@@ -128,13 +135,13 @@ def main() -> None:
     print("[2/3] updating A-share panel ...")
     subprocess.run(
         [py, "-m", "regime_expert.etf_rotation.update_data", "--end", end],
-        cwd=base, check=False,
+        cwd=base, check=True,
     )
 
     print("[2b/3] updating overseas panel ...")
     subprocess.run(
         [py, "-m", "regime_expert.overseas_rotation.update_data", "--end", end],
-        cwd=base, check=False,
+        cwd=base, check=True,
     )
 
     print("[3/3] marking ledger + rendering dashboard ...")
