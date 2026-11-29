@@ -3,6 +3,8 @@
 Subcommands:
   backtest   — run a monthly momentum-rotation backtest and print metrics
   signals    — print the latest target holdings (the order sheet)
+  backtest-v3— backtest the frozen stable-v3 research candidate
+  signals-v3 — print the latest stable-v3 target without changing ledgers
   simulate   — advance the paper-trading ledger by one month
   sim-history— replay the full history through the paper ledger
   broker     — (placeholder) connect a real broker backend
@@ -28,6 +30,14 @@ from regime_expert.etf_rotation import (
     load_panel,
 )
 from regime_expert.etf_rotation.simulator import run_simulation, simulate_history
+from regime_expert.etf_rotation.stable_v3 import (
+    DEFAULT_CONFIG_PATH as STABLE_V3_CONFIG,
+    backtest_stable_v3,
+    evaluate_stable_v3,
+    generate_stable_v3_targets,
+    latest_stable_v3_target,
+    load_stable_v3_config,
+)
 from regime_expert.etf_rotation.trading import SimLedger
 
 PANEL_DEFAULT = "data/derived/etf-rotation/all_etf_panel.parquet"
@@ -82,6 +92,74 @@ def cmd_signals(a: argparse.Namespace) -> None:
     t = latest_target(panel, cfg)
     print("Latest target holdings (next month):")
     print(t.to_string(index=False) if not t.empty else "  (no signals)")
+
+
+def cmd_backtest_v3(a: argparse.Namespace) -> None:
+    """Backtest the frozen v3 research candidate without changing stable-v2."""
+    panel = load_panel(a.panel)
+    cfg = load_stable_v3_config(a.config)
+    targets = generate_stable_v3_targets(panel, cfg, start=a.min_date, end=a.end)
+    result = backtest_stable_v3(
+        panel,
+        targets,
+        cost_per_turnover=cfg.cost_per_turnover,
+        end=a.end,
+    )
+    metrics = evaluate_stable_v3(result)
+    print("=" * 64)
+    print("ETF stable-v3 Backtest (frozen research candidate; not promoted)")
+    print("=" * 64)
+    print(
+        f"universe: {len(panel.columns)} ETFs | "
+        f"{panel.index.min().date()} -> {panel.index.max().date()}"
+    )
+    print(
+        f"config: stable-v2 signals + 63-session inverse volatility, "
+        f"35%-65% bounds | signal_start={a.min_date} | end={a.end or 'latest'}"
+    )
+    print("execution: next actual session close | cost_per_turnover=0.001")
+    print("data: public-panel results are separate from frozen-panel validation metrics")
+    for key, value in metrics.items():
+        if key != "yearly":
+            print(f"{key}: {value}")
+    print("yearly:")
+    for year, value in metrics.get("yearly", {}).items():
+        print(f"  {year}: {value:+.1%}")
+    if a.json:
+        signal_date, latest = latest_stable_v3_target(
+            panel, cfg, start=a.min_date, as_of=a.end
+        )
+        Path(a.json).parent.mkdir(parents=True, exist_ok=True)
+        with open(a.json, "w") as f:
+            json.dump(
+                {
+                    "status": "research_candidate_frozen_not_promoted",
+                    "metrics": metrics,
+                    "latest_signal_date": (
+                        str(signal_date.date()) if pd.notna(signal_date) else None
+                    ),
+                    "latest_target": latest.to_dict("records"),
+                },
+                f,
+                indent=2,
+                ensure_ascii=False,
+            )
+
+
+def cmd_signals_v3(a: argparse.Namespace) -> None:
+    """Print the latest frozen v3 target without touching any paper ledger."""
+    panel = load_panel(a.panel)
+    cfg = load_stable_v3_config(a.config)
+    signal_date, target = latest_stable_v3_target(
+        panel, cfg, start=a.min_date, as_of=a.as_of
+    )
+    print("stable-v3 target (frozen research candidate; not promoted):")
+    if target.empty:
+        print("  (no target holdings; 100% cash)")
+    else:
+        print(f"  signal date: {signal_date.date()} (execute next actual session close)")
+        print(target.to_string(index=False))
+        print(f"  total exposure: {target['weight'].sum():.1%}")
 
 
 def cmd_simulate(a: argparse.Namespace) -> None:
@@ -200,6 +278,29 @@ def main() -> None:
     p.add_argument("--vol-scale-zero", type=float, default=0.0)
     p.add_argument("--min-date", default="2023-01-01")
     p.set_defaults(func=cmd_signals)
+
+    p = sub.add_parser(
+        "backtest-v3", help="backtest the frozen stable-v3 research candidate"
+    )
+    p.add_argument("--panel", default=PANEL_DEFAULT)
+    p.add_argument("--config", default=str(STABLE_V3_CONFIG))
+    p.add_argument(
+        "--min-date", default="2017-01-01", help="signal warm-up/start date"
+    )
+    p.add_argument("--end", default=None, help="last execution/valuation date")
+    p.add_argument("--json", default="")
+    p.set_defaults(func=cmd_backtest_v3)
+
+    p = sub.add_parser(
+        "signals-v3", help="show the latest stable-v3 target without changing ledgers"
+    )
+    p.add_argument("--panel", default=PANEL_DEFAULT)
+    p.add_argument("--config", default=str(STABLE_V3_CONFIG))
+    p.add_argument(
+        "--min-date", default="2017-01-01", help="signal warm-up/start date"
+    )
+    p.add_argument("--as-of", default=None, help="last usable signal date")
+    p.set_defaults(func=cmd_signals_v3)
 
     p = sub.add_parser("simulate")
     p.add_argument("--panel", default=PANEL_DEFAULT)

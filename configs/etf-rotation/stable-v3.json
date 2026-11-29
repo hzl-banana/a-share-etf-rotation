@@ -1,0 +1,91 @@
+{
+  "schema_version": "etf-rotation-stable-v3",
+  "status": "research_candidate_frozen_not_promoted",
+  "description": "stable-v3 研究候选：沿用 stable-v2 的3月动量、Top-2、10月均线与波动率档位，先在实际月末交易日重算并应用风险仓位，再仅在两只持仓内部使用63日逆波动率权重（35%-65%）；相对实际月末对齐基线保持总暴露。",
+  "created": "2026-11-29",
+  "base_version": "stable-v2",
+  "base_parameters": {
+    "momentum_months": 3,
+    "top_k": 2,
+    "ma_filter_months": 10,
+    "rebalance": "ME",
+    "cost_per_rebalance": 0.001,
+    "vol_regime": true,
+    "vol_window": 20,
+    "vol_long_window": 60,
+    "vol_thr_full": 1.0,
+    "vol_thr_half": 1.15,
+    "vol_thr_zero": 1.3,
+    "vol_scale_full": 0.5,
+    "vol_scale_half": 0.25,
+    "vol_scale_zero": 0.0
+  },
+  "inverse_volatility": {
+    "lookback_sessions": 63,
+    "min_observations": 40,
+    "minimum_relative_weight": 0.35,
+    "maximum_relative_weight": 0.65,
+    "invalid_volatility_fallback": "equal_weight",
+    "preserve_gross_exposure": true
+  },
+  "execution": {
+    "signal_time": "actual month-end session close",
+    "risk_band_timing": "recompute stable-v2 bands on the actual month-end session, matching the frozen aligned candidate base",
+    "execution": "next actual trading session close",
+    "cost_per_turnover": 0.001,
+    "long_only": true,
+    "maximum_total_exposure": 1.0
+  },
+  "validation": {
+    "classification": "observed_current_regime_research_not_out_of_sample",
+    "recent_period": [
+      "2024-01-01",
+      "2026-08-28"
+    ],
+    "recent_metrics": {
+      "days": 622,
+      "net_cum": 1.4255529702628276,
+      "annualized": 0.4318714809267792,
+      "annualized_volatility": 0.22640117723172679,
+      "sharpe": 1.699946932182506,
+      "max_drawdown": -0.16231919463803568,
+      "annualized_turnover": 10.605218171917903,
+      "total_cost_fraction": 0.02617637183703546
+    },
+    "stable_v2_recent_reference": {
+      "net_cum": 1.1541341959544131,
+      "annualized": 0.3646575696053749,
+      "sharpe": 1.334837160417062,
+      "max_drawdown": -0.23869750712408755,
+      "annualized_turnover": 10.917807462064856,
+      "total_cost_fraction": 0.026947921592874364
+    },
+    "continuous_2026_ytd_through_2026-11-27": 0.5013453555165193,
+    "observed_2026-09-01_to_2026-11-27": {
+      "classification": "contaminated_diagnostic_not_out_of_sample",
+      "net_cum": 0.0027491365326373085,
+      "max_drawdown": -0.05109761049331385
+    },
+    "note": "近期区间和2026年9-11月均已被研究观察，不能视为新的独立样本外证据。历史结果不构成收益承诺。"
+  },
+  "next_time_external_forward": {
+    "interval": [
+      "2026-11-30",
+      "2027-02-26"
+    ],
+    "min_sessions": 40,
+    "max_net_cum_giveback_vs_stable_v2": 0.01,
+    "min_max_drawdown_improvement": 0.01,
+    "max_annualized_turnover_multiple": 1.5,
+    "production_promotion_allowed": false
+  },
+  "data": {
+    "panel": "data/derived/etf-rotation/all_etf_panel.parquet",
+    "source": "tencent-daily-qfq",
+    "universe_count": 18,
+    "coverage": "2015-01-05 through 2026-11-27 in the frozen research snapshot",
+    "validation_panel_sha256": "8a42ac52517b87ae09bdceb764e86937f1dcde45949f54e07f110d7f1dce6bb2",
+    "validation_snapshot_included": false,
+    "runtime_panel_difference": "公开运行面板与冻结研究面板的交易日和18只ETF相同，但512400自2017-09-01起的历史前复权价格不同；公开面板运行结果不应冒充冻结指标的逐值复现。"
+  }
+}
